@@ -310,7 +310,7 @@ margin-bottom: 12px;
 
 .dj-now-playing {
 display: grid;
-grid-template-columns: 48px minmax(0, 1fr) auto;
+grid-template-columns: 48px minmax(0, 1fr);
 align-items: center;
 gap: 12px;
 min-height: 48px;
@@ -768,32 +768,19 @@ Date notes:
 
 <section class="dj-widget" aria-live="polite">
 <div class="air-heading">
-  <h3>On my airwaves!</h3>
-  <button type="button" id="air-play" aria-label="click to play the piano" hidden>click to play</button>
+  <h3><button type="button" id="air-play" title="Chopin · Ballade No. 4 in F minor, Op. 52 · Cadenza" aria-pressed="false">Play a tune</button></h3>
+  <a class="air-spotify" href="https://open.spotify.com/user/1b669ou3felhdl6afu6i9e0y6?si=17624adbd5a94f93" target="_blank" rel="noreferrer noopener">my spotify</a>
 </div>
-<div class="air-instrument idle">
-  <canvas aria-hidden="true"></canvas>
-  <a hidden target="_blank" rel="noopener noreferrer"><span>Listen on Spotify</span></a>
-  <div class="air-keys" role="group" aria-label="Piano. Tap a key to play, or use the left and right arrows and Enter."></div>
-</div>
-
+<div class="air-keys" role="group" aria-label="Piano. Tap the keys or use the arrow keys and Enter."></div>
 <div class="dj-now-playing">
 <button id="dj-album-btn" class="dj-cover-btn" type="button" aria-label="Open current track on Spotify">
   <img id="dj-album-art" class="dj-cover" alt="Current album art" src="/assets/adina-spotify-profile.png">
-</button>  
 </button>
-  
-</button>
-
 <div class="dj-track-wrap">
 <p id="dj-track" class="dj-track">If you're seeing this...</p>
 <p id="dj-artist" class="dj-artist">I'm paused...come back later!</p>
 </div>
 
-<div class="dj-actions">
-<a id="dj-library-btn" class="dj-love-btn" href="https://open.spotify.com/user/1b669ou3felhdl6afu6i9e0y6?si=17624adbd5a94f93" target="_blank" rel="noreferrer noopener">My Spotify</a>
-<a id="dj-play-btn" class="dj-login-btn" href="updates.html#spotify">Dance Along?</a>
-</div>
 </div>
 
 <progress id="dj-progress" class="dj-progress" max="1" value="0"></progress>
@@ -936,15 +923,7 @@ miniPlayer.setAttribute('aria-hidden', 'true');
       statusEl.textContent = message || '';
     }
 
-    function syncAirwaves(url) {
-      const instrument = document.querySelector('.air-instrument');
-      if (!instrument || instrument.dataset.track === url) return;
-      instrument.dataset.track = url;
-      instrument.dispatchEvent(new CustomEvent('airwave-track', { detail: url }));
-    }
-
     function setFallbackState(message) {
-      syncAirwaves('');
       isPlaying = false;
       progressMs = 0;
       durationMs = 1;
@@ -996,7 +975,6 @@ function renderNowPlaying(data) {
   artistEl.textContent = track.artist || 'Unknown artist';
   albumArtEl.hidden = false;
   albumArtEl.src = track.album_art_url || SPOTIFY_PROFILE_IMAGE;
-  syncAirwaves(currentTrackUrl);
 
   renderProgress();
   setStatus('');

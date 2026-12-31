@@ -4,61 +4,59 @@
   if (!rail) return;
   const links = [...rail.querySelectorAll('a')];
   const sections = links.map(link => document.getElementById(link.hash.slice(1)));
-  const header = document.querySelector('.top-nav');
-  const root = document.documentElement;
-  let current = 0, frame = 0;
-  function update() {
-    frame = 0;
-    // Short sections can share one screen. Follow the reading edge, and
-    // account for the last heading stopping below the header at page end.
-    const top = sections[0].offsetTop;
-    const end = Math.max(0, root.scrollHeight - root.clientHeight);
-    const line = scrollY + Math.min(100, root.clientHeight * .15);
-    const target = document.getElementById(location.hash.slice(1));
-    let next = 0;
-    sections.forEach((section, index) => {
-      const start = section.offsetTop - top;
-      if (start <= line && start <= end) next = index;
-    });
-    if (scrollY >= end - 2) {
-      const selected = sections.findIndex(section => section.contains(target) &&
-        section.offsetTop - top >= end - 2);
-      if (selected >= 0) next = selected;
-      else if (end > 2) next = sections.length - 1;
-    }
-    if (current === next) return;
-    links[current].removeAttribute('aria-current');
+  const main = document.querySelector('.about-page main');
+  if (!main || sections.length !== 3 || sections.some(section => !section)) return;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let current = -1;
+  let animation;
+  function show(hash, initial = false) {
+    const target = document.getElementById(hash.slice(1));
+    const next = Math.max(0, sections.findIndex(section => section.contains(target)));
+    const previous = current;
     current = next;
-    links[current].setAttribute('aria-current', 'location');
+    animation?.cancel();
+    sections.forEach((section, i) => {
+      section.classList.toggle('active-slide', i === next);
+      if (i === next) links[i].setAttribute('aria-current','location');
+      else links[i].removeAttribute('aria-current');
+    });
+    main.classList.add('slides');
+    const slide = sections[next];
+    const inner = target && slide.contains(target) && target !== slide;
+    if (inner) target.scrollIntoView({block:'nearest', behavior:'instant'});
+    else window.scrollTo({top:0, behavior:'instant'});
+    if (initial) return;
+    const focus = inner ? target : slide.querySelector('h1,h2');
+    if (!focus.hasAttribute('tabindex') && !focus.matches('a[href]')) focus.tabIndex = -1;
+    focus.focus({preventScroll:true});
+    if (next !== previous && !reduced.matches && slide.animate) {
+      const from = next > previous ? '100%' : '-100%';
+      animation = slide.animate(
+        [{transform:'translateX(' + from + ')', opacity:.24}, {transform:'translateX(0)',opacity:1}],
+        {duration:350,easing:'cubic-bezier(.22,.76,.26,1)'}
+      );
+    }
   }
-  function measure() {
-    root.style.setProperty('--chapter-top', sections[0].offsetTop + 'px');
-    update();
+  function visit(hash) {
+    if (hash !== location.hash) history.pushState(null,'',hash);
+    show(hash);
   }
-  measure();
-  if ('ResizeObserver' in window) new ResizeObserver(measure).observe(header);
-  addEventListener('resize', measure);
-  addEventListener('pageshow', update);
-  addEventListener('hashchange', update);
-  let settled;
-  addEventListener('scroll', () => {
-    if (!frame) frame = requestAnimationFrame(update);
-    clearTimeout(settled);
-    settled = setTimeout(syncAddress, 180);
-  }, {passive: true});
-  // Keep a copied URL in sync after a normal scroll, without adding history
-  // entries or replacing a more specific link such as the footnote.
-  function syncAddress() {
-    update();
-    const target = document.getElementById(location.hash.slice(1));
-    if (sections[current].contains(target) || (!location.hash && current === 0)) return;
-    history.replaceState(history.state, '', links[current].href);
-  }
+  document.addEventListener('click', event => {
+    const anchor = event.target.closest('a[href^="#"]');
+    if (!anchor || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey ||
+        event.altKey || event.shiftKey || anchor.target) return;
+    const target = document.getElementById(anchor.hash.slice(1));
+    if (!sections.some(section => section.contains(target))) return;
+    event.preventDefault();
+    visit(anchor.hash);
+  });
+  window.addEventListener('hashchange', () => show(location.hash));
+  show(location.hash, true);
 
-  // Vertical scrolling and anchor navigation stay native, even on the long timeline.
+  // Vertical scrolling always stays in the current section.
   function move(direction) {
     const link = links[current + direction];
-    if (link) link.click();
+    if (link) visit(link.hash);
   }
   function skip(event) {
     return event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey ||

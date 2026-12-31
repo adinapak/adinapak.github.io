@@ -1,130 +1,193 @@
 (() => {
   'use strict';
-  const el = document.querySelector('.air-instrument');
-  if (!el) return;
-  const canvas = el.querySelector('canvas');
-  const ctx = canvas.getContext('2d');
-  const track = el.querySelector('a');
-  const keys = el.querySelector('.air-keys');
+  const keys = document.querySelector('.air-keys');
   const play = document.getElementById('air-play');
-  const progress = document.getElementById('dj-progress');
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let audio, master, seed=0, phase=0, lastFrame=0, visible=true, playing=false;
-  let width=0, height=0, impulse=0, origin=.5;
-  function sound(button) {
-    if (playing || !button) return;
-    const Audio = window.AudioContext || window.webkitAudioContext;
-    if (!Audio) return;
+  if (!keys || !play) return;
+
+  // Chopin, Ballade No. 4 in F minor, Op. 52. Breitkopf & Härtel,
+  // Friedrich Chopin's Werke, Band I (1878), plate C.I.4, p.35, system 4.
+  // Public-domain score: https://imslp.org/wiki/Special:ImagefromIndex/113142
+  // Fermata, dolcissimo run and rallentando. Each row gives the lower
+  // and upper notes, time to next strike in ms, touch, and any upper grace.
+  const score = [
+    [[45,52],61,940,.65],
+    [57,64,203,.48], [61,69,163,.52], [64,73,143,.56],
+    [69,76,128,.58], [73,81,117,.59], [64,85,110,.60],
+    [69,93,155,.61], [64,85,131,.50],
+    [65,86,122,.56,88], [64,85,116,.48], [61,81,112,.48], [69,76,132,.52],
+    [74,77,127,.57,79], [73,76,117,.49], [69,81,113,.52], [64,73,139,.46],
+    [65,74,135,.54,76], [64,73,120,.46], [61,69,122,.45], [57,64,146,.44],
+    [62,65,149,.53,67], [61,64,130,.45], [52,69,142,.43], [45,64,169,.42],
+    [62,65,177,.47,67], [61,64,158,.41], [52,69,178,.39], [45,64,216,.37],
+    [62,65,252,.42,67], [61,64,328,.36], [null,69,1260,.36]
+  ];
+
+  const low = 45, high = 93;
+  const names = ['C','C sharp','D','D sharp','E','F','F sharp','G','G sharp','A','A sharp','B'];
+  const keyboard = new Map(), lights = new Map();
+  let audio, output, performanceBus, frame, run;
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  if (!Audio) { play.disabled = true; return; }
+
+  function startAudio() {
     if (!audio) {
       audio = new Audio();
-      master = audio.createGain();
-      master.gain.value = .12;
-      master.connect(audio.destination);
-    }
-    if (audio.state === 'suspended') audio.resume().catch(()=>{});
-    const now = audio.currentTime;
-    const pitch = Number(button.dataset.note);
-    const hz = 261.625565 * 2 ** (pitch / 12);
-    // Individual key strikes, with upper partials that decay faster.
-    [1,2.001,3.004,4.01,5.02,6.04].forEach((ratio,i)=>{
-      const osc=audio.createOscillator(), gain=audio.createGain();
-      osc.frequency.value=hz*ratio;
-      const amplitude=[1,.38,.14,.075,.032,.019][i];
-      gain.gain.setValueAtTime(.0001,now);
-      gain.gain.exponentialRampToValueAtTime(amplitude,now+.008);
-      gain.gain.exponentialRampToValueAtTime(amplitude*.25,now+.18);
-      gain.gain.exponentialRampToValueAtTime(.0001,now+2.45/(1+.4*i));
-      osc.connect(gain).connect(master);
-      osc.start(now);osc.stop(now+2.6);
-    });
-    el.classList.add('engaged');
-    button.classList.add('sounding');
-    setTimeout(()=>button.classList.remove('sounding'),240);
-    origin=pitch/24;impulse=1;
-  }
-  const names=['C','C sharp','D','D sharp','E','F','F sharp','G','G sharp','A','A sharp','B'];
-  let count=0;
-  for(let i=0;i<=24;i++){
-    const b=document.createElement('button');
-    b.type='button';b.dataset.note=i;b.tabIndex=i===0?0:-1;
-    b.setAttribute('aria-label',names[i%12]+' '+(4+Math.floor(i/12)));
-    if(names[i%12].includes('sharp')){
-      b.className='sharp';b.style.left=(100*count/15)+'%';
-    }else count++;
-    b.addEventListener('click',()=>sound(b));
-    b.addEventListener('pointerenter',e=>{
-      if (e.pointerType==='mouse' && (e.buttons===1 || audio?.state==='running')) sound(b);
-    });
-    b.addEventListener('keydown',e=>{
-      if(e.key!=='ArrowLeft' && e.key!=='ArrowRight')return;
-      e.stopPropagation();e.preventDefault();
-      const next=e.key==='ArrowLeft'?b.previousElementSibling:b.nextElementSibling;
-      if(next){b.tabIndex=-1;next.tabIndex=0;next.focus()}
-    });
-    keys.append(b);
-  }
-  play.addEventListener('click', () => {
-    const first = keys.querySelector('[tabindex="0"]');
-    first.focus({preventScroll:true});
-    sound(first);
-  });
-  function resize(){
-    width=el.clientWidth;height=el.clientHeight;
-    const scale=Math.min(3,window.devicePixelRatio || 1);
-    canvas.width=Math.round(width*scale);canvas.height=Math.round(height*scale);
-    ctx.setTransform(scale,0,0,scale,0,0);
-    paint();
-  }
-  // A visual signature derived from track metadata, not sampled audio.
-  function paint(){
-    if(!width||!height)return;
-    ctx.clearRect(0,0,width,height);
-    const t=phase, y=height/2;
-    const fraction=playing&&progress.max>0?progress.value/progress.max:0;
-    const lines=playing?13:8;
-    for(let k=0;k<lines;k++){
-      const layer=k/(lines-1);
-      ctx.beginPath();ctx.lineWidth=k===0?.95:.65;
-      ctx.strokeStyle='rgba(25,25,24,'+(k===0?.78:.35)+')';
-      for(let x=0;x<=width;x++){
-        const u=x/width;
-        const envelope=Math.sin(Math.PI*u)**.83;
-        const a=(.48+.52*Math.cos(13*u+layer*2+t*.73+seed)**2);
-        const swell=impulse*Math.exp(-60*(u-origin)**2);
-        const curve=Math.sin(u*(playing?43+seed:26)+t*1.35+layer*3.75)*a;
-        const detail=Math.cos(19*u-t*.61-3*layer+seed);
-        const offset=(curve*.72+detail*.28)*envelope*(y-2)*(1+swell*.25);
-        ctx.lineTo(x,y+offset);
+      output = audio.createGain();
+      output.gain.value = .19;
+      output.connect(audio.destination);
+      // Short, diffuse room response, generated entirely on the device.
+      const room = audio.createConvolver(), wet = audio.createGain();
+      const impulse = audio.createBuffer(2, Math.round(.95 * audio.sampleRate), audio.sampleRate);
+      for (let channel = 0; channel < 2; channel++) {
+        const data = impulse.getChannelData(channel);
+        for (let i = 0; i < data.length; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-7 * i / data.length);
+        }
       }
-      ctx.stroke();
+      room.buffer = impulse;
+      wet.gain.value = .16;
+      output.connect(room).connect(wet).connect(audio.destination);
     }
-    if(playing){
-      ctx.fillStyle='#222';ctx.beginPath();ctx.arc(Math.max(3,Math.min(width-3,width*fraction)),y,2.5,0,2*Math.PI);ctx.fill();
+    if (audio.state !== 'running') audio.resume().catch(stop);
+  }
+
+  // Two slightly detuned strings with fast-decaying upper partials.
+  function strike(note, time, velocity, bus, hold = 1) {
+    const hz = 440 * 2 ** ((note - 69) / 12);
+    const length = Math.min(3.5, 2.65 * 2 ** ((60 - note) / 40)) * hold;
+    const level = velocity * Math.min(1, (500 / hz) ** .25);
+    const partials = [[1,.63], [1.0017,.37], [2.001,.36], [3.004,.16],
+                      [4.012,.087], [5.024,.047], [6.041,.027], [7.065,.015]];
+    for (const [ratio, strength] of partials) {
+      if (hz * ratio >= audio.sampleRate * .46) break;
+      const osc = audio.createOscillator(), env = audio.createGain();
+      const peak = level * strength;
+      const tail = length / (1 + .55 * (ratio - 1));
+      osc.frequency.value = hz * ratio;
+      env.gain.setValueAtTime(0, time);
+      env.gain.linearRampToValueAtTime(peak, time + .004);
+      env.gain.exponentialRampToValueAtTime(peak * .32, time + tail * .082);
+      env.gain.exponentialRampToValueAtTime(.00001, time + tail);
+      osc.connect(env).connect(bus);
+      osc.start(time);
+      osc.stop(time + tail + .01);
     }
   }
-  function animate(ms){
-    if(visible&&!document.hidden&&!reduced.matches&&ms-lastFrame>41){
-      phase+=Math.min(65,ms-lastFrame)*.001;
-      lastFrame=ms;impulse*=.91;paint();
+  function highlight(note, duration) {
+    const key = keyboard.get(note);
+    clearTimeout(lights.get(note));
+    key.classList.add('sounding');
+    lights.set(note, setTimeout(() => {
+      key.classList.remove('sounding');
+      lights.delete(note);
+    }, duration));
+  }
+  function stop() {
+    if (!run) return;
+    run = null;
+    cancelAnimationFrame(frame);
+    const bus = performanceBus;
+    bus.gain.setTargetAtTime(0, audio.currentTime, .012);
+    setTimeout(() => bus.disconnect(), 100);
+    for (const [note, timer] of lights) {
+      clearTimeout(timer);
+      keyboard.get(note).classList.remove('sounding');
     }
-    requestAnimationFrame(animate);
+    lights.clear();
+    play.textContent = 'Play a tune';
+    play.setAttribute('aria-pressed','false');
   }
-  new ResizeObserver(resize).observe(el);
-  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting}).observe(el);
-  function setTrack(url){
-    playing=!!url;
-    el.classList.toggle('idle',!playing);
-    track.hidden=!playing;keys.hidden=playing;
-    play.hidden=playing;
-    if (playing) el.classList.remove('engaged');
-    if(playing){
-      track.href=url;
-      seed=Array.from(url).reduce((v,c)=>(v*31+c.charCodeAt(0))%997,0)/150;
-      track.setAttribute('aria-label','Listen to '+document.getElementById('dj-track').textContent+' on Spotify');
-    }else{seed=0;track.removeAttribute('href')}
-    paint();
+  function tick() {
+    if (!run) return;
+    const now = audio.currentTime;
+    while (run.next < run.events.length && run.events[run.next].time < now + .15) {
+      const event = run.events[run.next++];
+      strike(event.note, event.time, event.velocity, performanceBus, event.hold);
+    }
+    while (run.lit < run.events.length && run.events[run.lit].time <= now) {
+      const event = run.events[run.lit++];
+      highlight(event.note, event.duration);
+    }
+    if (now >= run.end) stop();
+    else frame = requestAnimationFrame(tick);
   }
-  el.addEventListener('airwave-track',e=>setTrack(e.detail));
-  setTrack(el.dataset.track);
-  resize();requestAnimationFrame(animate);
+  function perform() {
+    if (run) { stop(); return; }
+    startAudio();
+    performanceBus = audio.createGain();
+    performanceBus.connect(output);
+    const events = [];
+    let time = audio.currentTime + .045;
+    for (const [bass, melody, ms, velocity, grace] of score) {
+      if (grace) {
+        events.push({note:grace, time:time - .044, velocity:velocity*.65, hold:.38, duration:60});
+      }
+      const duration = Math.min(800, Math.round(ms * .87));
+      for (const note of [bass].flat()) {
+        if (note !== null) events.push({note,time,velocity:velocity*.74,hold:1,duration});
+      }
+      events.push({note:melody,time:time+.004,velocity,hold:ms > 600 ? 1.28 : .9,duration});
+      time += ms / 1000;
+    }
+    run = {events, next:0, lit:0, end:time+.7};
+    play.textContent = 'Stop';
+    play.setAttribute('aria-pressed','true');
+    tick();
+  }
+  play.addEventListener('click', perform);
+  window.addEventListener('pagehide', stop);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') stop(); });
+
+  function manual(note) {
+    stop();
+    startAudio();
+    strike(note, audio.currentTime, .64, output);
+    highlight(note, 220);
+  }
+  let whiteCount = 0;
+  const pressed = new Map();
+  for (let note = low; note <= high; note++) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.tabIndex = note === 60 ? 0 : -1;
+    const name = names[note % 12];
+    button.setAttribute('aria-label', name + ' ' + (Math.floor(note/12) - 1));
+    if (name.includes('sharp')) {
+      button.className = 'sharp';
+      button.style.left = 'calc(100% * ' + whiteCount + ' / var(--whites))';
+    } else whiteCount++;
+    button.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      pressed.set(e.pointerId, note);
+      manual(note);
+    });
+    button.addEventListener('pointerenter', e => {
+      if (e.pointerType === 'mouse' && !run && audio?.state === 'running' && !e.buttons) manual(note);
+    });
+    button.addEventListener('click', e => { if (!e.detail) manual(note); });
+    button.addEventListener('keydown', e => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      const next = keyboard.get(note + (e.key === 'ArrowLeft' ? -1 : 1));
+      if (next) { button.tabIndex = -1; next.tabIndex = 0; next.focus(); }
+    });
+    keyboard.set(note,button);
+    keys.append(button);
+  }
+  keys.style.setProperty('--whites',whiteCount);
+  keys.addEventListener('pointermove', e => {
+    if (!pressed.has(e.pointerId)) return;
+    const target = document.elementFromPoint(e.clientX,e.clientY);
+    for (const [note, key] of keyboard) {
+      if (key === target && note !== pressed.get(e.pointerId)) {
+        pressed.set(e.pointerId, note);
+        manual(note);
+        break;
+      }
+    }
+  });
+  for (const type of ['pointerup','pointercancel']) {
+    window.addEventListener(type, e => pressed.delete(e.pointerId));
+  }
 })();

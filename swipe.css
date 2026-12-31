@@ -2,22 +2,18 @@
 .chapter-rail { display: none; }
 @media screen {
   html {
-    --chapter-top: 88px;
-    scroll-padding-top: var(--chapter-top);
-    scroll-snap-type: y proximity;
-    scroll-behavior: smooth;
+    scroll-padding-top: 86px;
+    scroll-behavior: auto;
     overscroll-behavior-x: contain;
+    scrollbar-gutter: stable;
   }
   body.about-page { padding-bottom: 24px; }
   .about-page .top-nav { position: sticky; top: 0; margin-bottom: 24px; background: #fdfdfd; }
-  .about-page .about-chapter {
-    margin: 0;
-    scroll-margin-top: 0;
-    scroll-snap-align: start;
-    scroll-snap-stop: always;
-  }
-  .about-page .about-chapter + .about-chapter { margin-top: 12px; }
+  .about-page .about-chapter { margin: 0; scroll-margin-top: 0; }
   .about-page .about-footnotes { margin-top: 24px; }
+  .about-page main.slides .about-chapter:not(.active-slide) { display: none; }
+  .about-page main.slides { overflow-x: clip; }
+  .about-page main.slides :is(h1,h2):focus { outline: none; }
   .chapter-rail {
     position: fixed;
     right: max(0px, calc(50% - 390px));
@@ -48,9 +44,6 @@
   .chapter-rail a:focus-visible { outline: 1px solid #888; outline-offset: -4px; }
   @media (max-width: 720px) {
     .chapter-rail a { width: 24px; height: 38px; }
-  }
-  @media (max-width: 640px) {
-    html { --chapter-top: 78px; }
   }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
