@@ -77,11 +77,6 @@
 </div>
     <div class="top-nav-pages"><a href="index.html">Home</a><span class="nav-sep">|</span><a href="principles.html">Principles</a></div>
   </div>
-  <nav class="chapter-rail" aria-label="About sections">
-    <a href="#about" aria-label="About Me" aria-current="location"></a>
-    <a href="#priors" aria-label="Priors"></a>
-    <a href="#friends" aria-label="Friends"></a>
-  </nav>
   <main>
     <section class="about-chapter about-chapter--intro" id="about" aria-labelledby="about-heading">
       <h1 id="about-heading">About Me</h1><hr>
@@ -131,5 +126,16 @@
     </footer>
     </section>
   </main>
+  <nav class="chapter-pager" aria-label="About sections">
+    <a rel="prev" href="#friends" aria-label="Previous section, Friends">
+      <span>[<em>friends</em>]</span>
+      <svg aria-hidden="true" width="24" height="12" viewBox="0 0 24 12"><path d="M22 6H2m5-4L2 6l5 4"/></svg>
+    </a>
+    <span class="pager-rule" aria-hidden="true"></span>
+    <a rel="next" href="#priors" aria-label="Next section, Priors">
+      <span>[<em>priors</em>]</span>
+      <svg aria-hidden="true" width="24" height="12" viewBox="0 0 24 12"><path d="M2 6h20m-5-4 5 4-5 4"/></svg>
+    </a>
+  </nav>
 </body>
 </html>

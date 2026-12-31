@@ -766,7 +766,7 @@ Date notes:
 
 <hr>
 
-<section class="dj-widget" aria-live="polite">
+<section class="dj-widget paused" aria-live="polite">
 <div class="air-heading">
   <h3><button type="button" id="air-play" title="Chopin · Ballade No. 4 in F minor, Op. 52 · Cadenza" aria-pressed="false">Play a tune</button></h3>
   <a class="air-spotify" href="https://open.spotify.com/user/1b669ou3felhdl6afu6i9e0y6?si=17624adbd5a94f93" target="_blank" rel="noreferrer noopener">my spotify</a>
@@ -774,11 +774,11 @@ Date notes:
 <div class="air-keys" role="group" aria-label="Piano. Tap the keys or use the arrow keys and Enter."></div>
 <div class="dj-now-playing">
 <button id="dj-album-btn" class="dj-cover-btn" type="button" aria-label="Open current track on Spotify">
-  <img id="dj-album-art" class="dj-cover" alt="Current album art" src="/assets/adina-spotify-profile.png">
+  <img id="dj-album-art" class="dj-cover" alt="Current album art">
 </button>
 <div class="dj-track-wrap">
-<p id="dj-track" class="dj-track">If you're seeing this...</p>
-<p id="dj-artist" class="dj-artist">I'm paused...come back later!</p>
+<p id="dj-track" class="dj-track"></p>
+<p id="dj-artist" class="dj-artist"></p>
 </div>
 
 </div>
@@ -897,7 +897,6 @@ miniPlayer.setAttribute('aria-hidden', 'true');
       return;
     }
 
-    const SPOTIFY_PROFILE_IMAGE = '/assets/adina-spotify-profile.png';
     const SPOTIFY_PROFILE_URL = 'https://open.spotify.com/user/1b669ou3felhdl6afu6i9e0y6?si=17624adbd5a94f93';
 
     let currentTrackUrl = SPOTIFY_PROFILE_URL;
@@ -934,10 +933,9 @@ miniPlayer.setAttribute('aria-hidden', 'true');
         widgetEl.classList.remove('idle');
       }
 
-      trackEl.textContent = "If you're seeing this...";
-      artistEl.textContent = "I'm paused...come back later!";
-      albumArtEl.hidden = false;
-      albumArtEl.src = SPOTIFY_PROFILE_IMAGE;
+      trackEl.textContent = "";
+      artistEl.textContent = "";
+      albumArtEl.removeAttribute('src');
 
       renderProgress();
       setStatus(message || '');
@@ -973,8 +971,8 @@ function renderNowPlaying(data) {
 
   trackEl.textContent = track.name || 'Unknown track';
   artistEl.textContent = track.artist || 'Unknown artist';
-  albumArtEl.hidden = false;
-  albumArtEl.src = track.album_art_url || SPOTIFY_PROFILE_IMAGE;
+  if (track.album_art_url) albumArtEl.src = track.album_art_url;
+  else albumArtEl.removeAttribute('src');
 
   renderProgress();
   setStatus('');

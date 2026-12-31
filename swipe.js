@@ -1,11 +1,19 @@
 (() => {
   'use strict';
-  const rail = document.querySelector('.about-page .chapter-rail');
-  if (!rail) return;
-  const links = [...rail.querySelectorAll('a')];
-  const sections = links.map(link => document.getElementById(link.hash.slice(1)));
   const main = document.querySelector('.about-page main');
-  if (!main || sections.length !== 3 || sections.some(section => !section)) return;
+  const pager = document.querySelector('.chapter-pager');
+  if (!main || !pager) return;
+  const sections = [...main.querySelectorAll('.about-chapter')];
+  const previousLink = pager.querySelector('[rel="prev"]');
+  const nextLink = pager.querySelector('[rel="next"]');
+  if (sections.length !== 3 || !previousLink || !nextLink) return;
+  const adjacent = (index, step) => (index + step + sections.length) % sections.length;
+  function destination(link, index, direction) {
+    const id = sections[index].id;
+    link.hash = id;
+    link.querySelector('em').textContent = id;
+    link.setAttribute('aria-label', direction + ' section, ' + id[0].toUpperCase() + id.slice(1));
+  }
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let current = -1;
   let animation;
@@ -17,9 +25,9 @@
     animation?.cancel();
     sections.forEach((section, i) => {
       section.classList.toggle('active-slide', i === next);
-      if (i === next) links[i].setAttribute('aria-current','location');
-      else links[i].removeAttribute('aria-current');
     });
+    destination(previousLink, adjacent(next, -1), 'Previous');
+    destination(nextLink, adjacent(next, 1), 'Next');
     main.classList.add('slides');
     const slide = sections[next];
     const inner = target && slide.contains(target) && target !== slide;
@@ -30,7 +38,7 @@
     if (!focus.hasAttribute('tabindex') && !focus.matches('a[href]')) focus.tabIndex = -1;
     focus.focus({preventScroll:true});
     if (next !== previous && !reduced.matches && slide.animate) {
-      const from = next > previous ? '100%' : '-100%';
+      const from = next === adjacent(previous, 1) ? '100%' : '-100%';
       animation = slide.animate(
         [{transform:'translateX(' + from + ')', opacity:.24}, {transform:'translateX(0)',opacity:1}],
         {duration:350,easing:'cubic-bezier(.22,.76,.26,1)'}
@@ -55,8 +63,7 @@
 
   // Vertical scrolling always stays in the current section.
   function move(direction) {
-    const link = links[current + direction];
-    if (link) visit(link.hash);
+    visit('#' + sections[adjacent(current, direction)].id);
   }
   function skip(event) {
     return event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey ||

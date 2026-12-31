@@ -76,3 +76,9 @@
   .air-keys button.sharp { width: calc(72% / var(--whites)); }
   .dj-widget .dj-cover-btn { grid-row: 1; }
 }
+
+.dj-widget.paused .dj-now-playing { display: none; }
+.dj-widget.paused .air-keys { margin-bottom: 0; }
+.dj-now-playing:has(.dj-cover:not([src])) { grid-template-columns: minmax(0,1fr) !important; }
+.dj-now-playing:has(.dj-cover:not([src])) .dj-cover-btn { display: none; }
+.dj-now-playing:has(.dj-cover:not([src])) .dj-track-wrap { grid-column: 1; }
