@@ -6,6 +6,7 @@
   const ctx = canvas.getContext('2d');
   const track = el.querySelector('a');
   const keys = el.querySelector('.air-keys');
+  const play = document.getElementById('air-play');
   const progress = document.getElementById('dj-progress');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let audio, master, seed=0, phase=0, lastFrame=0, visible=true, playing=false;
@@ -36,6 +37,7 @@
       osc.connect(gain).connect(master);
       osc.start(now);osc.stop(now+2.6);
     });
+    el.classList.add('engaged');
     button.classList.add('sounding');
     setTimeout(()=>button.classList.remove('sounding'),240);
     origin=pitch/24;impulse=1;
@@ -61,6 +63,11 @@
     });
     keys.append(b);
   }
+  play.addEventListener('click', () => {
+    const first = keys.querySelector('[tabindex="0"]');
+    first.focus({preventScroll:true});
+    sound(first);
+  });
   function resize(){
     width=el.clientWidth;height=el.clientHeight;
     const scale=Math.min(3,window.devicePixelRatio || 1);
@@ -108,6 +115,8 @@
     playing=!!url;
     el.classList.toggle('idle',!playing);
     track.hidden=!playing;keys.hidden=playing;
+    play.hidden=playing;
+    if (playing) el.classList.remove('engaged');
     if(playing){
       track.href=url;
       seed=Array.from(url).reduce((v,c)=>(v*31+c.charCodeAt(0))%997,0)/150;

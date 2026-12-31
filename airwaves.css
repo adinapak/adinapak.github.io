@@ -1,0 +1,37 @@
+.air-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.air-heading #air-play {
+  background: transparent;
+  padding: 4px 0;
+  margin: -4px 0;
+  border: none;
+  color: #555;
+  font: oblique .86rem/1.4 "Computer Modern Serif", "CMU Serif", Georgia, serif;
+  text-decoration: underline;
+  text-decoration-color: #bbb;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.air-heading #air-play:hover { color: #111; text-decoration-color: currentColor; }
+.air-instrument { position: relative; height: 56px; margin: 0 0 16px; }
+.air-instrument [hidden] { display: none !important; }
+.air-instrument canvas, .air-instrument a, .air-keys { position: absolute; inset: 0; width: 100%; height: 100%; }
+.air-instrument canvas { pointer-events: none; transition: opacity .28s; }
+.air-instrument a { display: grid; place-items: center; color: #222; text-decoration: none; }
+.air-instrument a span { opacity: 0; background: #fdfdfd; padding: 3px 12px; font-size: .86rem; font-style: oblique; transition: opacity .18s; }
+.air-instrument a:is(:hover,:focus-visible) span { opacity: 1; }
+.air-keys { display: flex; isolation: isolate; }
+.air-keys button { flex: 1; appearance: none; padding: 0; background: transparent; border: 0; border-left: 1px solid #c8c8c5; border-bottom: 1px solid #b5b5b1; border-radius: 0 0 2px 2px; cursor: pointer; touch-action: manipulation; }
+.air-keys button:last-child { border-right: 1px solid #c8c8c5; }
+.air-keys button.sharp { position: absolute; top: 0; height: 57%; width: 3.7%; transform: translateX(-50%); background: #252524; border: 0; z-index: 1; }
+.air-keys button:focus-visible { outline: 1px solid #767675; outline-offset: 2px; }
+.air-keys button.sounding { background: #d7d7d3; }
+.air-keys button.sharp.sounding { background: #777; }
+.air-instrument.idle canvas { opacity: .2; }
+@media (hover: hover) and (pointer: fine) {
+  .air-instrument.idle:not(.engaged):not(:hover):not(:focus-within) canvas { opacity: 1; }
+  .air-keys { transition: opacity .28s; }
+  .air-instrument.idle:not(.engaged):not(:hover):not(:focus-within) .air-keys { opacity: .08; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .air-instrument canvas, .air-keys, .air-instrument a span { transition: none; }
+}

@@ -699,8 +699,7 @@ transform: scale(1);
 }
 </style>
 <link rel="stylesheet" href="paper.css">
-<link rel="stylesheet" href="swipe.css">
-<script src="swipe.js" defer></script>
+<link rel="stylesheet" href="airwaves.css">
 <script src="airwaves.js" defer></script>
 </head>
 
@@ -768,11 +767,14 @@ Date notes:
 <hr>
 
 <section class="dj-widget" aria-live="polite">
-<h3>On my airwaves!</h3>
+<div class="air-heading">
+  <h3>On my airwaves!</h3>
+  <button type="button" id="air-play" aria-label="click to play the piano" hidden>click to play</button>
+</div>
 <div class="air-instrument idle">
   <canvas aria-hidden="true"></canvas>
   <a hidden target="_blank" rel="noopener noreferrer"><span>Listen on Spotify</span></a>
-  <div class="air-keys" role="group" aria-label="Piano. Tap a key to play, or use the left and right arrows and Enter." title="Tap a key to play"></div>
+  <div class="air-keys" role="group" aria-label="Piano. Tap a key to play, or use the left and right arrows and Enter."></div>
 </div>
 
 <div class="dj-now-playing">
