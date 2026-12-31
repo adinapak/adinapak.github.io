@@ -1,4 +1,5 @@
-.air-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.air-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.air-heading h3 { margin: 0; }
 .air-heading #air-play {
   display: inline-flex;
   align-items: center;
@@ -25,15 +26,21 @@
   height: 7px;
 }
 .air-heading .air-spotify {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
   color: #555;
   font: oblique .86rem/1.4 "Computer Modern Serif", "CMU Serif", Georgia, serif;
-  text-decoration: underline;
-  text-decoration-color: #bbb;
-  text-underline-offset: 3px;
+  text-decoration: none;
+  border: 0;
   padding: 5px 0;
   margin: -5px 0;
 }
-.air-heading #air-play:hover, .air-heading .air-spotify:hover { color:#111; text-decoration-color:currentColor; }
+.air-spotify svg { color: #aaa; }
+.air-heading :is(#air-play, .air-spotify):is(:hover, :focus-visible) { color: #111; }
+.air-spotify:is(:hover, :focus-visible) svg { color: #666; }
+.air-spotify:is(:hover, :focus-visible) span { text-decoration: underline; text-underline-offset: 3px; }
 .air-keys {
   position: relative;
   isolation: isolate;
