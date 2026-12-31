@@ -9,11 +9,23 @@
   let current = 0, frame = 0;
   function update() {
     frame = 0;
-    const center = (innerHeight + header.offsetHeight) / 2;
+    // Short sections can share one screen. Follow the reading edge, and
+    // account for the last heading stopping below the header at page end.
+    const top = sections[0].offsetTop;
+    const end = Math.max(0, root.scrollHeight - root.clientHeight);
+    const line = scrollY + Math.min(100, root.clientHeight * .15);
+    const target = document.getElementById(location.hash.slice(1));
     let next = 0;
     sections.forEach((section, index) => {
-      if (section.getBoundingClientRect().top <= center) next = index;
+      const start = section.offsetTop - top;
+      if (start <= line && start <= end) next = index;
     });
+    if (scrollY >= end - 2) {
+      const selected = sections.findIndex(section => section.contains(target) &&
+        section.offsetTop - top >= end - 2);
+      if (selected >= 0) next = selected;
+      else if (end > 2) next = sections.length - 1;
+    }
     if (current === next) return;
     links[current].removeAttribute('aria-current');
     current = next;
@@ -27,6 +39,7 @@
   if ('ResizeObserver' in window) new ResizeObserver(measure).observe(header);
   addEventListener('resize', measure);
   addEventListener('pageshow', update);
+  addEventListener('hashchange', update);
   let settled;
   addEventListener('scroll', () => {
     if (!frame) frame = requestAnimationFrame(update);

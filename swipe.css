@@ -2,24 +2,22 @@
 .chapter-rail { display: none; }
 @media screen {
   html {
-    --chapter-top: 112px;
+    --chapter-top: 88px;
     scroll-padding-top: var(--chapter-top);
-    scroll-snap-type: y mandatory;
+    scroll-snap-type: y proximity;
     scroll-behavior: smooth;
     overscroll-behavior-x: contain;
   }
-  body.about-page { padding-bottom: 0; }
-  .about-page .top-nav { position: sticky; top: 0; background: #fdfdfd; }
+  body.about-page { padding-bottom: 24px; }
+  .about-page .top-nav { position: sticky; top: 0; margin-bottom: 24px; background: #fdfdfd; }
   .about-page .about-chapter {
-    min-height: calc(100vh - var(--chapter-top));
-    min-height: calc(100dvh - var(--chapter-top));
     margin: 0;
-    padding-bottom: 42px;
     scroll-margin-top: 0;
     scroll-snap-align: start;
     scroll-snap-stop: always;
   }
-  .about-page .about-footnotes { margin-top: 48px; }
+  .about-page .about-chapter + .about-chapter { margin-top: 12px; }
+  .about-page .about-footnotes { margin-top: 24px; }
   .chapter-rail {
     position: fixed;
     right: max(0px, calc(50% - 390px));
@@ -52,7 +50,7 @@
     .chapter-rail a { width: 24px; height: 38px; }
   }
   @media (max-width: 640px) {
-    html { --chapter-top: 90px; }
+    html { --chapter-top: 78px; }
   }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
